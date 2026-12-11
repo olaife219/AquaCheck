@@ -1,11 +1,11 @@
 import { stripProfile } from './profile.js';
-import { loadRecords, saveRecords } from './storage.js';
+import { loadLearned, loadRecords, saveLearned, saveRecords } from './storage.js';
 import { samplePatch, classifyColour, waterType } from './colour.js';
 import { StripCamera, imageDataFromFile } from './camera.js';
 
 const app = document.querySelector('#app');
 const toast = document.querySelector('#toast');
-const state = { records: loadRecords(), step: 0, capture: null, target: { x: 0.5, y: 0.5 }, camera: null, timerId: null };
+const state = { records: loadRecords(), learned: loadLearned(), step: 0, capture: null, target: { x: 0.5, y: 0.5 }, camera: null, timerId: null };
 const TARGET_SIZE = 0.14;
 let lastPage = '';
 let audioContext = null;
@@ -69,7 +69,7 @@ function resultView(record) {
 }
 
 function home() {
-  app.innerHTML = `${header('Snap your strip. Discover the pH.', 'Take a clear photo and AquaCheck reads the strip colour.')}<a class="primary large" href="#test">Test my water</a><div class="home-links"><a href="#history">My results<small>See saved tests</small></a><a href="#learn">Learn<small>Explore pH science</small></a></div>`;
+  app.innerHTML = `${header('Learn first. Test next.', 'Understand pH before you test your water.')}<a class="primary large" href="#learn">Start learning</a><div class="home-links"><a href="#test">Test water<small>After you finish learning</small></a><a href="#history">My results<small>See saved tests</small></a></div>`;
   focusStep();
 }
 
@@ -267,10 +267,72 @@ function history() {
 }
 
 function learn() {
-  app.innerHTML = `${header('Water science', 'Learn before you test.')}<section class="lesson"><span>Lesson 1</span><h2>The pH number line</h2><div class="scale"><div><b>1–6</b><strong>Acidic</strong></div><div><b>7</b><strong>Neutral</strong></div><div><b>8–14</b><strong>Alkaline</strong></div></div></section><section class="lesson"><span>Lesson 2</span><h2>What AquaCheck looks for</h2><p>pH 6.5–8.5 is within the drinking-water pH range. Values below this show higher acidity. Values above it show higher alkalinity.</p></section><section class="lesson"><span>Lesson 3</span><h2>Take a clear strip photo</h2><div class="tips"><p><b>Bright light</b><br>Keep shadows and glare away.</p><p><b>White paper</b><br>Use a plain background.</p><p><b>Sharp colour</b><br>Keep the coloured part inside the square.</p></div></section><section class="lesson"><span>Quick challenge</span><h2>Sort the pH values</h2><div class="quiz"><label>pH 4<select id="p4"><option value="">Choose</option><option value="acidic">Acidic</option><option value="neutral">Neutral</option><option value="alkaline">Alkaline</option></select></label><label>pH 7<select id="p7"><option value="">Choose</option><option value="acidic">Acidic</option><option value="neutral">Neutral</option><option value="alkaline">Alkaline</option></select></label><label>pH 10<select id="p10"><option value="">Choose</option><option value="acidic">Acidic</option><option value="neutral">Neutral</option><option value="alkaline">Alkaline</option></select></label></div><button class="primary" id="check">Check my answers</button><p id="feedback" role="status"></p></section>`;
+  app.innerHTML = `${header('Water science', 'Learn before you test.')}
+    <section class="lesson">
+      <span>Lesson 1</span><h2>What is pH?</h2>
+      <p>Think of pH as a number that tells us whether water or another liquid is <b>acidic</b>, <b>neutral</b>, or <b>alkaline</b>.</p>
+      <div class="scale"><div><b>1–6</b><strong>Acidic</strong><small>The number gets smaller</small></div><div><b>7</b><strong>Neutral</strong><small>In the middle</small></div><div><b>8–14</b><strong>Alkaline</strong><small>The number gets bigger</small></div></div>
+    </section>
+    <section class="lesson">
+      <span>Lesson 2</span><h2>Acidic means a low pH</h2>
+      <p>An acidic liquid has a pH <b>below 7</b>. Lemon juice and vinegar are common examples.</p>
+      <div class="simple-example"><b>pH 6</b><span>is less acidic than</span><b>pH 4</b></div>
+      <p class="kid-tip"><b>Easy rule:</b> A smaller number below 7 means more acidity.</p>
+    </section>
+    <section class="lesson">
+      <span>Lesson 3</span><h2>Alkaline means a high pH</h2>
+      <p>An alkaline liquid has a pH <b>above 7</b>. Soap and baking-soda solution are common examples.</p>
+      <div class="simple-example"><b>pH 8</b><span>is less alkaline than</span><b>pH 12</b></div>
+      <p class="kid-tip"><b>Easy rule:</b> A bigger number above 7 means more alkalinity.</p>
+    </section>
+    <section class="lesson">
+      <span>Lesson 4</span><h2>Why does each pH step matter?</h2>
+      <p>The pH scale uses steps that get bigger very quickly. Moving <b>one step</b> means the liquid is about <b>10 times more acidic or alkaline</b>.</p>
+      <div class="step-demo"><span>pH 6</span><b>10×</b><span>pH 5</span></div>
+      <p>pH 5 is about 10 times more acidic than pH 6.</p>
+    </section>
+    <section class="lesson">
+      <span>Lesson 5</span><h2>What does AquaCheck look for?</h2>
+      <p>A pH from <b>6.5 to 8.5</b> is within the common drinking-water pH range. Water below 6.5 may be acidic, and water above 8.5 may be alkaline.</p>
+      <p class="kid-tip"><b>Important:</b> Good pH alone does not mean water is safe. Water can look clear but contain germs or harmful chemicals.</p>
+    </section>
+    <section class="lesson">
+      <span>Lesson 6</span><h2>Remember the strip-photo tips</h2>
+      <div class="tips"><p><b>Bright light</b><br>Keep shadows and glare away.</p><p><b>White paper</b><br>Use a plain background.</p><p><b>Sharp colour</b><br>Keep the coloured part inside the square.</p></div>
+    </section>
+    <section class="lesson">
+      <span>Quick challenge</span><h2>Check what you learned</h2>
+      <div class="quiz">
+        <label>pH 4<select id="p4"><option value="">Choose</option><option value="acidic">Acidic</option><option value="neutral">Neutral</option><option value="alkaline">Alkaline</option></select></label>
+        <label>pH 7<select id="p7"><option value="">Choose</option><option value="acidic">Acidic</option><option value="neutral">Neutral</option><option value="alkaline">Alkaline</option></select></label>
+        <label>pH 10<select id="p10"><option value="">Choose</option><option value="acidic">Acidic</option><option value="neutral">Neutral</option><option value="alkaline">Alkaline</option></select></label>
+        <label>pH 6.5–8.5 is…<select id="prange"><option value="">Choose</option><option value="unsafe">Always unsafe</option><option value="range">The common drinking-water pH range</option><option value="neutral">Always neutral</option></select></label>
+      </div>
+      <button class="primary" id="check">Check my answers</button><p id="feedback" role="status"></p>
+    </section>`;
+  if (state.learned) {
+    document.querySelector('#p4').value = 'acidic';
+    document.querySelector('#p7').value = 'neutral';
+    document.querySelector('#p10').value = 'alkaline';
+    document.querySelector('#prange').value = 'range';
+    document.querySelector('#feedback').textContent = 'Excellent! You completed the learning challenge.';
+    document.querySelector('#check').outerHTML = '<a class="primary large" href="#test">Continue to Test water</a>';
+    focusStep();
+    return;
+  }
   document.querySelector('#check').onclick = () => {
-    const correct = document.querySelector('#p4').value === 'acidic' && document.querySelector('#p7').value === 'neutral' && document.querySelector('#p10').value === 'alkaline';
-    document.querySelector('#feedback').textContent = correct ? 'Excellent! You sorted them all correctly.' : 'Try again: below 7 is acidic, 7 is neutral, and above 7 is alkaline.';
+    const correct = document.querySelector('#p4').value === 'acidic'
+      && document.querySelector('#p7').value === 'neutral'
+      && document.querySelector('#p10').value === 'alkaline'
+      && document.querySelector('#prange').value === 'range';
+    if (!correct) {
+      document.querySelector('#feedback').textContent = 'Try again: below 7 is acidic, 7 is neutral, above 7 is alkaline, and 6.5–8.5 is the common drinking-water pH range.';
+      return;
+    }
+    state.learned = saveLearned() || true;
+    document.querySelector('#feedback').textContent = 'Excellent! You sorted them all correctly.';
+    document.querySelector('#check').outerHTML = '<a class="primary large" href="#test">Continue to Test water</a>';
+    updateNavigation();
   };
   focusStep();
 }
@@ -322,13 +384,31 @@ function bindTarget(box) {
   });
 }
 
+function updateNavigation(page = location.hash.slice(1) || 'learn') {
+  document.querySelectorAll('nav a').forEach((link) => {
+    const target = link.getAttribute('href');
+    link.classList.toggle('active', target === `#${page}`);
+    const testLink = target === '#test';
+    link.classList.toggle('locked', testLink && !state.learned);
+    if (testLink) {
+      link.setAttribute('aria-disabled', state.learned ? 'false' : 'true');
+      link.title = state.learned ? 'Test your water' : 'Complete the Learn challenge first';
+    }
+  });
+}
+
 function route() {
   clearTimer();
   state.camera?.close();
-  const page = location.hash.slice(1) || 'home';
+  const page = location.hash.slice(1) || 'learn';
+  if (page === 'test' && !state.learned) {
+    location.hash = 'learn';
+    showToast('Complete the Learn challenge before testing water.');
+    return;
+  }
   if (page === 'test' && lastPage !== 'test') resetTest();
   lastPage = page;
-  document.querySelectorAll('nav a').forEach((link) => link.classList.toggle('active', link.getAttribute('href') === `#${page}`));
+  updateNavigation(page);
   ({ home, test, history, learn }[page] ?? home)();
 }
 
